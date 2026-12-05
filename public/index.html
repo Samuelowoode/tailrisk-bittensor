@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TailRisk on Bittensor — Track 3</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<header><h1>TailRisk <span>on Bittensor</span></h1>
+<p>Decentralized signals, scored against reality. Track 3 — Build with Bittensor Subnets · 2026 Bittensor Global Hackathon</p>
+<p id="health">Checking live status…</p></header>
+<main>
+<section><h2>1 · Subnet Radar</h2><p>Live subnet registry from metagraph.sh — no key needed. Pick a subnet, see its health and callable APIs.</p>
+<div><button id="loadSubnets">Load subnets</button> <input id="subnetFilter" placeholder="Filter: e.g. Vanta, Chutes, inference"></div>
+<div id="subnetStatus"></div><table><thead><tr><th>NetUID</th><th>Subnet</th><th>Focus</th><th></th></tr></thead><tbody id="subnetRows"><tr><td colspan="4">Click “Load subnets”.</td></tr></tbody></table>
+<div id="subnetDetail"></div></section>
+
+<section><h2>2 · AI Signal Lab — Chutes SN64</h2>
+<p>Ask a decentralized LLM (SN64, OpenAI-compatible at <code>llm.chutes.ai/v1</code>) for a directional call on BTC / SOL / TAO. The call is timestamped and saved — it only counts once it is scored in Step 3.</p>
+<label>Asset <select id="asset"><option value="bitcoin">BTC</option><option value="solana">SOL</option><option value="bittensor">TAO</option></select></label>
+<label>Model <select id="model"><option>Loading models…</option></select></label>
+<label>Horizon <select id="horizon"><option value="24">24h</option><option value="1">1h (demo)</option></select></label>
+<button id="askBtn">Ask Chutes for a signal</button>
+<div id="signalOut"></div><p id="groundTruth"></p></section>
+
+<section><h2>3 · Validation — score it, don't trust it</h2>
+<p>Enter the realized price (from CoinGecko ground truth above) and score the last signal. Scoring: direction 50 + calibration ±30 (high confidence wrong = penalised) + magnitude up to 20. Full formula in <code>server.js: scoreSignal</code> and <code>PITCH.md</code>.</p>
+<label>Price at signal <input id="p0" type="number" step="any"></label>
+<label>Realized price <input id="p1" type="number" step="any"></label>
+<label>Direction <select id="dir"><option value="up">up</option><option value="down">down</option><option value="flat">flat</option></select></label>
+<label>Confidence 0–1 <input id="conf" type="number" step="0.05" min="0" max="1" value="0.6"></label>
+<button id="scoreBtn">Score signal</button><div id="scoreOut"></div>
+<h3>Signal log (saved in your browser)</h3><ul id="log"></ul><button id="clearLog">Clear log</button></section>
+
+<section><h2>Why Bittensor, not a central API?</h2><ul>
+<li><b>Competition, not one model:</b> SN64 miners compete on latency / accuracy / cost — validators reward the best, so quality is priced in.</li>
+<li><b>Verifiable scoring:</b> every signal is timestamped, then scored against delayed CoinGecko ground truth. No cherry-picking.</li>
+<li><b>Anti-gaming:</b> overconfident wrong calls lose more than timid wrong calls — see PITCH.md.</li>
+</ul><p>Data: metagraph.sh · Chutes SN64 · CoinGecko (ground truth only). No mock prices anywhere.</p></section>
+</main><script src="app.js"></script></body></html>
