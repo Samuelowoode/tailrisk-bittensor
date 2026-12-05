@@ -6,7 +6,5 @@ services:
     buildCommand: echo "no build needed"
     startCommand: node server.js
     envVars:
-      - key: CHUTES_API_KEY
-        sync: false
       - key: COINGECKO_PLAN
         value: demo

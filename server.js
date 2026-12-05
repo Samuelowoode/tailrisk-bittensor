@@ -4,17 +4,20 @@
 // Serves public/ and proxies Bittensor + CoinGecko (ground truth) under /api/*
 // with 60s in-memory caching. No mock data — if an upstream fails, return honest error.
 //
+// Cost: $0. No keys required. All data is keyless and public:
+//   Subnet Radar: metagraph.sh (https://api.metagraph.sh/api/v1)
+//   Ground truth: CoinGecko public API (https://api.coingecko.com/api/v3)
+// Signals are the user's own timestamped calls, attributed to a chosen
+// subnet, and scored later against CoinGecko ground truth. No paid AI
+// inference is used. Chutes SN64 was removed 2026-12-05 by choice — it
+// needs a paid top-up and is not required by the HackQuest rules.
+//
 // Env:
 //   PORT              default 3000
-//   CHUTES_API_KEY    cpk_... from chutes.ai — required for /api/chutes/chat
-//                     Without it, /api/chutes/models still works (keyless) and
-//                     chat returns an honest 402. Never commit the key.
 //   COINGECKO_API_KEY optional, COINGECKO_PLAN demo|pro — ground-truth prices
-//   TAOSTATS_API_KEY  optional — enables /api/taostats/*, else use metagraph.sh
+//                     Keyless public API works for BTC/SOL/TAO simple price.
 //
 // Verified live 2026-12-05:
-//   Chutes SN64: OpenAI-compatible, base https://llm.chutes.ai/v1
-//     GET /models (keyless), POST /chat/completions (Bearer cpk_...)
 //   metagraph.sh: GET https://api.metagraph.sh/api/v1/subnets
 //     GET /api/v1/subnets/{netuid}, /health, /agent-catalog/{netuid}
 //   CoinGecko: GET /simple/price (keyless public API)
@@ -25,15 +28,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const PORT = Number(process.env.PORT || 3000);
-const CHUTES_KEY = (process.env.CHUTES_API_KEY || '').trim();
 const CG_KEY = (process.env.COINGECKO_API_KEY || '').trim();
 const CG_PLAN = (process.env.COINGECKO_PLAN || 'demo').trim().toLowerCase();
-const TAO_KEY = (process.env.TAOSTATS_API_KEY || '').trim();
 
-const CHUTES_BASE = 'https://llm.chutes.ai/v1';
 const META_BASE = 'https://api.metagraph.sh/api/v1';
 const CG_BASE = CG_PLAN === 'pro' ? 'https://pro-api.coingecko.com/api/v3' : 'https://api.coingecko.com/api/v3';
-const TAO_BASE = 'https://api.taostats.io/api';
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
@@ -60,10 +59,9 @@ async function upstream(url, opts = {}) {
 function cgHeaders() { if (!CG_KEY) return {}; return CG_PLAN === 'pro' ? { 'x-cg-pro-api-key': CG_KEY } : { 'x-cg-demo-api-key': CG_KEY }; }
 function send(res, status, body, ct) { res.writeHead(status, { 'Content-Type': ct, 'Cache-Control': 'no-store' }); res.end(body); }
 function json(res, status, obj) { send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8'); }
-function clampInt(raw, fb, min, max) { const n = Number.parseInt(raw, 10); if (!Number.isFinite(n)) return fb; return Math.min(max, Math.max(min, n)); }
 
 // --- Validation scoring (the incentive-design core, 30% of judging) ---
-// Signal: { direction: 'up'|'down'|'flat', confidence 0..1, price_at_signal, horizon_hours }
+// Signal: { direction: 'up'|'down'|'flat', confidence 0..1, price_at_signal, horizon_hours, source }
 // Realized: price at horizon. Score = direction correct? + calibration - overconfidence penalty.
 // Returns 0..100, plus components so judges can audit it. No invented prices —
 // caller must supply realized price from CoinGecko /api/ground-truth.
@@ -95,10 +93,10 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
 
-    if (url.pathname === '/api/health') return json(res, 200, { ok: true, service: 'tailrisk-on-bittensor', track: 'Track 3 — Build with Bittensor Subnets', time: new Date().toISOString(), chutesConfigured: Boolean(CHUTES_KEY), coingeckoConfigured: Boolean(CG_KEY), taostatsConfigured: Boolean(TAO_KEY), cacheEntries: cache.size });
+    if (url.pathname === '/api/health') return json(res, 200, { ok: true, service: 'tailrisk-on-bittensor', track: 'Track 3 — Build with Bittensor Subnets', time: new Date().toISOString(), keysRequired: false, cost: '$0 — keyless metagraph.sh + CoinGecko public API', coingeckoConfigured: Boolean(CG_KEY), cacheEntries: cache.size });
 
     if (url.pathname.startsWith('/api/')) {
-      // Ground truth (CoinGecko) — used to score Bittensor signals, never invented
+      // Ground truth (CoinGecko) — used to score signals, never invented
       if (url.pathname === '/api/ground-truth') {
         const ids = (url.searchParams.get('ids') || 'bitcoin,solana,bittensor').slice(0, 200);
         const r = await upstream(`${CG_BASE}/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=usd&include_24hr_change=true`, { headers: cgHeaders() });
@@ -115,28 +113,6 @@ const server = http.createServer(async (req, res) => {
       if (mHealth) { const r = await upstream(`${META_BASE}/subnets/${mHealth[1]}/health`); return send(res, r.status, r.body, r.contentType); }
       const mCat = url.pathname.match(/^\/api\/subnets\/(\d+)\/agent-catalog$/);
       if (mCat) { const r = await upstream(`${META_BASE}/agent-catalog/${mCat[1]}`); return send(res, r.status, r.body, r.contentType); }
-      // Chutes SN64 — model list keyless
-      if (url.pathname === '/api/chutes/models') {
-        const r = await upstream(`${CHUTES_BASE}/models`);
-        return send(res, r.status, r.body, r.contentType);
-      }
-      // Chutes SN64 — chat completions, needs key
-      if (url.pathname === '/api/chutes/chat' && req.method === 'POST') {
-        if (!CHUTES_KEY) return json(res, 402, { error: 'requires_api_key', message: 'Chutes inference requires CHUTES_API_KEY (cpk_...) from chutes.ai. Set it in env vars — never in code. Model list at /api/chutes/models works without a key.' });
-        let raw = ''; for await (const c of req) raw += c;
-        let body; try { body = JSON.parse(raw || '{}'); } catch { return json(res, 400, { error: 'invalid_json' }); }
-        const model = String(body.model || 'deepseek-ai/DeepSeek-V3.2-Exp').slice(0, 200);
-        const messages = Array.isArray(body.messages) ? body.messages.slice(0, 10) : [{ role: 'user', content: 'Hello' }];
-        const r = await upstream(`${CHUTES_BASE}/chat/completions`, { method: 'POST', noCache: true, headers: { 'Authorization': `Bearer ${CHUTES_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages, stream: false, max_tokens: 800, temperature: 0.2 }) });
-        return send(res, r.status, r.body, r.contentType);
-      }
-      // TaoStats — optional, needs key
-      if (url.pathname === '/api/taostats/subnet') {
-        if (!TAO_KEY) return json(res, 402, { error: 'requires_api_key', message: 'TaoStats needs TAOSTATS_API_KEY. Use /api/subnets (metagraph.sh, keyless) instead.' });
-        const netuid = clampInt(url.searchParams.get('netuid'), 8, 0, 1000);
-        const r = await upstream(`${TAO_BASE}/subnet/latest/v1?netuid=${netuid}`, { headers: { 'X-API-Key': TAO_KEY } });
-        return send(res, r.status, r.body, r.contentType);
-      }
       // Scoring — POST { signal, realized_price }
       if (url.pathname === '/api/validate' && req.method === 'POST') {
         let raw = ''; for await (const c of req) raw += c;
@@ -155,6 +131,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`TailRisk on Bittensor listening on http://localhost:${PORT}`);
-  console.log(`Chutes SN64: ${CHUTES_KEY ? 'key configured' : 'NOT configured — /api/chutes/chat will return 402, models list still works'}`);
-  console.log(`CoinGecko ground truth: ${CG_KEY ? CG_PLAN : 'keyless public API'}`);
+  console.log(`Cost: $0 — no keys required. Subnet Radar: metagraph.sh (keyless). Ground truth: ${CG_KEY ? 'CoinGecko ' + CG_PLAN + ' key' : 'CoinGecko keyless public API'}`);
 });
