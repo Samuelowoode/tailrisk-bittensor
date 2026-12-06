@@ -3,7 +3,7 @@
 **2026 Bittensor Global Hackathon (HackQuest) · 27 Nov 2026 – 12 Jan 2027, 11:59 PM UTC+8 · $17,000 total, Track 3 $3,000**
 **Builder:** Samuel (@Samlookkrypt on X, Samuelowoode on GitHub) · **Base:** TailRisk (Superteam Earn Long Tail, submitted 5 Dec 2026)
 
-Decentralized trading signals, scored against reality — for $0, with no keys. A Subnet Radar (metagraph.sh) lets you compare Bittensor subnets by health and callable APIs, pick one as the source for a timestamped signal, then score that signal against delayed **CoinGecko ground truth**. No paid AI inference is used, and none is required by the HackQuest rules.
+Decentralized trading signals, scored against reality. A Subnet Radar (metagraph.sh) lets you compare Bittensor subnets by health and callable APIs, pick one as the source for a timestamped signal, then score that signal against delayed **CoinGecko ground truth**. Ground truth uses a CoinGecko Pro key (Analyst key, free for the hackathon) because the keyless public API is rate-limited from Render. No paid AI inference is used, and none is required by the HackQuest rules.
 
 No mock data anywhere. If an upstream fails, the UI shows the error.
 
@@ -25,7 +25,7 @@ Chutes SN64 was in an earlier draft of this repo and was removed on 5 Dec 2026: 
 
 ## How to run
 
-Requires Node 18+ (developed on Node 24). No dependencies, no `npm install`. No keys to set up.
+Requires Node 18+ (developed on Node 24). No dependencies, no `npm install`. Ground truth works keyless locally, or with `COINGECKO_API_KEY` + `COINGECKO_PLAN=pro` in Render env vars.
 
 ```bash
 node server.js

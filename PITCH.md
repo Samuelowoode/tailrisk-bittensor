@@ -1,7 +1,7 @@
 # TailRisk on Bittensor — Pitch (Track 3)
 
 ## One line
-Decentralized trading signals you can check — pick a Bittensor subnet in the Radar, make a timestamped call, CoinGecko ground truth scores it later, and overconfident wrong calls lose more than timid ones. $0 cost, no keys.
+Decentralized trading signals you can check — pick a Bittensor subnet in the Radar, make a timestamped call, CoinGecko ground truth scores it later, and overconfident wrong calls lose more than timid ones. No paid inference.
 
 ## Problem
 Traders get a confident answer from a central AI API with no audit trail. If the signal was wrong, there is no score, no timestamp, no penalty. Central inference is also a single point of failure and pricing power — and paid inference adds a bill before the first demo.
@@ -22,10 +22,10 @@ Traders get a confident answer from a central AI API with no audit trail. If the
 Target: retail / pro-sumer crypto traders who already use screeners and backtesters (TailRisk's existing users), and subnet-curious builders who want a scored leaderboard. Differentiator: TailRisk already proved the screener + risk + backtester loop live on 5 Dec 2026; this adds the decentralized, scored layer no central screener has — at zero inference cost.
 
 ## Technical execution (25%)
-Working prototype in this repo: Node, no dependencies, live metagraph.sh Radar, CoinGecko ground truth, scoring in code and UI. No keys, no top-up, no per-token bill. Deployable to Render free in minutes.
+Working prototype in this repo: Node, no dependencies, live metagraph.sh Radar, CoinGecko ground truth, scoring in code and UI. No top-up, no per-token bill. Deployable to Render free in minutes.
 
 ## Scalability & sustainability (10%)
-No subnet to maintain, no emissions dependency, no inference bill. Revenue path: freemium scored-signal leaderboard, API access to validated signals, affiliate / pro tier. Costs are $0 at this scale: the Radar and ground truth are free public APIs.
+No subnet to maintain, no emissions dependency, no inference bill. Revenue path: freemium scored-signal leaderboard, API access to validated signals, affiliate / pro tier. The Radar is a free public API and ground truth uses the CoinGecko Analyst key, free for the hackathon.
 
 ## Go-to-market (10%)
 1. Ship the Track 3 demo + video by late Dec, post from @Samlookkrypt with the live Render link.

@@ -3,7 +3,7 @@
 
 Based on the HackQuest Bittensor Learning Path + Co-Learning Camp: Foundations → Tooling → Core Subnets → Wallets & Miner Setup → Running a Miner → Showcase.
 
-Cost for this project: $0. No keys, no top-up. Chutes was removed on 5 Dec 2026 — it needs a paid top-up and is not required by the HackQuest rules.
+Cost for this project: no paid inference, no top-up. Chutes was removed on 5 Dec 2026 — it needs a paid top-up and is not required by the HackQuest rules. Ground truth now uses the CoinGecko Analyst key (COINGECKO_API_KEY + COINGECKO_PLAN=pro in Render), added 6 Dec 2026 after the keyless API hit its rate limit from Render.
 
 ### Day 1 — Sun Dec 6: Foundations (2h)
 - Read this README + PITCH.md. Watch the Bittensor intro on the HackQuest page.
@@ -14,7 +14,7 @@ Cost for this project: $0. No keys, no top-up. Chutes was removed on 5 Dec 2026 
 ### Day 2 — Mon Dec 7: Tooling (2–3h)
 - Install Python 3.10–3.12, Node 18+, `btcli` (latest). Create wallets: `btcli wallet new_coldkey --wallet.name owner` (+ miner/validator if you later try Track 1).
 - Join Bittensor Discord, ask for test TAO in #testnet-faucet if needed.
-- No API keys to create for this project. Run `node server.js` and check `/api/health` says ok, no keys required.
+- No API keys to create for this project to run locally. Run `node server.js` and check `/api/health` says ok.
 - Done when: `node server.js` runs, `/api/health` says ok, `/api/subnets` loads from metagraph.sh.
 
 ### Day 3 — Tue Dec 8: Explore subnets (2h)

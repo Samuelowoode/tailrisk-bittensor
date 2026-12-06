@@ -4,9 +4,11 @@
 // Serves public/ and proxies Bittensor + CoinGecko (ground truth) under /api/*
 // with 60s in-memory caching. No mock data — if an upstream fails, return honest error.
 //
-// Cost: $0. No keys required. All data is keyless and public:
+// Cost: no paid inference. Subnet Radar is keyless and public:
 //   Subnet Radar: metagraph.sh (https://api.metagraph.sh/api/v1)
-//   Ground truth: CoinGecko public API (https://api.coingecko.com/api/v3)
+//   Ground truth: CoinGecko Pro API with COINGECKO_API_KEY (Analyst key,
+//   free for the hackathon). Keyless public API works too, but Render IPs
+//   hit its rate limit - that is why the key was added 2026-12-06.
 // Signals are the user's own timestamped calls, attributed to a chosen
 // subnet, and scored later against CoinGecko ground truth. No paid AI
 // inference is used. Chutes SN64 was removed 2026-12-05 by choice — it
@@ -93,7 +95,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
 
-    if (url.pathname === '/api/health') return json(res, 200, { ok: true, service: 'tailrisk-on-bittensor', track: 'Track 3 — Build with Bittensor Subnets', time: new Date().toISOString(), keysRequired: false, cost: '$0 — keyless metagraph.sh + CoinGecko public API', coingeckoConfigured: Boolean(CG_KEY), cacheEntries: cache.size });
+    if (url.pathname === '/api/health') return json(res, 200, { ok: true, service: 'tailrisk-on-bittensor', track: 'Track 3 — Build with Bittensor Subnets', time: new Date().toISOString(), keysRequired: false, cost: 'no paid inference - keyless metagraph.sh Radar + CoinGecko Pro key for ground truth', coingeckoConfigured: Boolean(CG_KEY), cacheEntries: cache.size });
 
     if (url.pathname.startsWith('/api/')) {
       // Ground truth (CoinGecko) — used to score signals, never invented
@@ -131,5 +133,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`TailRisk on Bittensor listening on http://localhost:${PORT}`);
-  console.log(`Cost: $0 — no keys required. Subnet Radar: metagraph.sh (keyless). Ground truth: ${CG_KEY ? 'CoinGecko ' + CG_PLAN + ' key' : 'CoinGecko keyless public API'}`);
+  console.log(`Subnet Radar: metagraph.sh (keyless). Ground truth: ${CG_KEY ? 'CoinGecko ' + CG_PLAN + ' key' : 'CoinGecko keyless public API'}. No paid inference.`);
 });
