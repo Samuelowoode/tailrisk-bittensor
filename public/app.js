@@ -1,4 +1,4 @@
-// TailRisk on Bittensor — frontend, vanilla JS, no CDN. No paid inference.
+// Frontend, plain JS, no CDN. No paid inference.
 async function j(u, o) { const r = await fetch(u, o); const t = await r.text(); let d; try { d = JSON.parse(t); } catch { d = { raw: t }; } if (!r.ok) throw new Error(d.message || d.error || r.status); return d; }
 const $ = id => document.getElementById(id);
 const log = JSON.parse(localStorage.getItem('tb-signals') || '[]');
@@ -14,7 +14,7 @@ $('loadSubnets').onclick = async () => {
     window._subnets = Array.isArray(list) ? list : [];
     $('subnetStatus').textContent = window._subnets.length + ' subnets loaded from metagraph.sh — free, no key';
     drawSubnets('');
-    // Offer loaded subnets as signal sources too, keeping the featured defaults first.
+    // Let loaded subnets be picked as sources too, defaults stay first.
     const src = $('source');
     const seen = new Set([...src.options].map(o => o.value));
     window._subnets.slice(0, 30).forEach(s => {

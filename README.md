@@ -1,5 +1,7 @@
 # TailRisk on Bittensor — Track 3: Build with Bittensor Subnets
 
+![TailRisk logo](public/logo.svg)
+
 **2026 Bittensor Global Hackathon (HackQuest) · 27 Nov 2026 – 12 Jan 2027, 11:59 PM UTC+8 · $17,000 total, Track 3 $3,000**
 **Builder:** Samuel (@Samlookkrypt on X, Samuelowoode on GitHub) · **Base:** TailRisk (Superteam Earn Long Tail, submitted 5 Dec 2026)
 

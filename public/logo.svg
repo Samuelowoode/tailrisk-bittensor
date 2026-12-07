@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TailRisk logo">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0d1320" stroke="#223049" stroke-width="2"/>
+  <path d="M12 42 L24 34 L36 38 L48 20 L54 48" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="54" cy="48" r="3.5" fill="#f87171"/>
+</svg>

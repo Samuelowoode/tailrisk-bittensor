@@ -1,28 +1,13 @@
-// TailRisk on Bittensor — Track 3: Build with Bittensor Subnets
-// 2026 Bittensor Global Hackathon, HackQuest
-// Dependency-free Node server (built-in http + fetch only), same pattern as TailRisk.
-// Serves public/ and proxies Bittensor + CoinGecko (ground truth) under /api/*
-// with 60s in-memory caching. No mock data — if an upstream fails, return honest error.
-//
-// Cost: no paid inference. Subnet Radar is keyless and public:
-//   Subnet Radar: metagraph.sh (https://api.metagraph.sh/api/v1)
-//   Ground truth: CoinGecko Pro API with COINGECKO_API_KEY (Analyst key,
-//   free for the hackathon). Keyless public API works too, but Render IPs
-//   hit its rate limit - that is why the key was added 2026-12-06.
-// Signals are the user's own timestamped calls, attributed to a chosen
-// subnet, and scored later against CoinGecko ground truth. No paid AI
-// inference is used. Chutes SN64 was removed 2026-12-05 by choice — it
-// needs a paid top-up and is not required by the HackQuest rules.
-//
-// Env:
-//   PORT              default 3000
-//   COINGECKO_API_KEY optional, COINGECKO_PLAN demo|pro — ground-truth prices
-//                     Keyless public API works for BTC/SOL/TAO simple price.
-//
-// Verified live 2026-12-05:
-//   metagraph.sh: GET https://api.metagraph.sh/api/v1/subnets
-//     GET /api/v1/subnets/{netuid}, /health, /agent-catalog/{netuid}
-//   CoinGecko: GET /simple/price (keyless public API)
+// TailRisk on Bittensor — Track 3, Bittensor Global Hackathon.
+// Plain Node, no dependencies. Serves public/ and proxies two APIs:
+// metagraph.sh for the Subnet Radar (free, no key) and CoinGecko for
+// ground-truth prices. No mock data — if an upstream fails, say so.
+// Ground truth uses a CoinGecko Pro key because the keyless API gets
+// rate-limited from Render. No paid inference anywhere.
+// Signals are your own timestamped calls, scored later against the
+// real price. Chutes was dropped on 5 Dec — it needs a paid top-up
+// and the rules don't ask for it.
+// Env: PORT (default 3000), COINGECKO_API_KEY, COINGECKO_PLAN demo|pro.
 
 'use strict';
 const http = require('node:http');
@@ -62,11 +47,9 @@ function cgHeaders() { if (!CG_KEY) return {}; return CG_PLAN === 'pro' ? { 'x-c
 function send(res, status, body, ct) { res.writeHead(status, { 'Content-Type': ct, 'Cache-Control': 'no-store' }); res.end(body); }
 function json(res, status, obj) { send(res, status, JSON.stringify(obj), 'application/json; charset=utf-8'); }
 
-// --- Validation scoring (the incentive-design core, 30% of judging) ---
-// Signal: { direction: 'up'|'down'|'flat', confidence 0..1, price_at_signal, horizon_hours, source }
-// Realized: price at horizon. Score = direction correct? + calibration - overconfidence penalty.
-// Returns 0..100, plus components so judges can audit it. No invented prices —
-// caller must supply realized price from CoinGecko /api/ground-truth.
+// Scoring: 0-100, with the parts shown so anyone can check it.
+// Direction right = 50, then calibration and magnitude on top.
+// The caller passes the real price from /api/ground-truth — no made-up prices.
 function scoreSignal(sig, realized) {
   const p0 = Number(sig.price_at_signal); const p1 = Number(realized);
   if (!Number.isFinite(p0) || !Number.isFinite(p1) || p0 <= 0) return { error: 'invalid prices' };
@@ -75,9 +58,9 @@ function scoreSignal(sig, realized) {
   const conf = Math.min(1, Math.max(0, Number(sig.confidence) || 0.5));
   const correct = sig.direction === actual;
   const directionScore = correct ? 50 : 0;
-  // Calibration: high confidence + correct = bonus, high confidence + wrong = penalty
+  // Sure and right = bonus, sure and wrong = penalty
   const calibration = correct ? Math.round(conf * 30) : -Math.round(conf * 30);
-  // Magnitude: did the move match the expected size? Small reward for close call.
+  // Magnitude: small reward when the move was close to what was called
   const magnitudeScore = correct ? Math.min(20, Math.round(Math.abs(ret) * 200)) : 0;
   const total = Math.max(0, Math.min(100, directionScore + calibration + magnitudeScore));
   return { score: total, actual_direction: actual, realized_return_pct: +(ret * 100).toFixed(2), correct, components: { direction: directionScore, calibration, magnitude: magnitudeScore }, scored_at: new Date().toISOString() };
@@ -98,13 +81,13 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/health') return json(res, 200, { ok: true, service: 'tailrisk-on-bittensor', track: 'Track 3 — Build with Bittensor Subnets', time: new Date().toISOString(), keysRequired: false, cost: 'no paid inference - keyless metagraph.sh Radar + CoinGecko Pro key for ground truth', coingeckoConfigured: Boolean(CG_KEY), cacheEntries: cache.size });
 
     if (url.pathname.startsWith('/api/')) {
-      // Ground truth (CoinGecko) — used to score signals, never invented
+      // Ground truth from CoinGecko, for scoring only
       if (url.pathname === '/api/ground-truth') {
         const ids = (url.searchParams.get('ids') || 'bitcoin,solana,bittensor').slice(0, 200);
         const r = await upstream(`${CG_BASE}/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=usd&include_24hr_change=true`, { headers: cgHeaders() });
         return send(res, r.status, r.body, r.contentType);
       }
-      // Subnet registry — metagraph.sh (keyless, public)
+      // Subnets from metagraph.sh, no key needed
       if (url.pathname === '/api/subnets') {
         const r = await upstream(`${META_BASE}/subnets`);
         return send(res, r.status, r.body, r.contentType);
@@ -115,7 +98,7 @@ const server = http.createServer(async (req, res) => {
       if (mHealth) { const r = await upstream(`${META_BASE}/subnets/${mHealth[1]}/health`); return send(res, r.status, r.body, r.contentType); }
       const mCat = url.pathname.match(/^\/api\/subnets\/(\d+)\/agent-catalog$/);
       if (mCat) { const r = await upstream(`${META_BASE}/agent-catalog/${mCat[1]}`); return send(res, r.status, r.body, r.contentType); }
-      // Scoring — POST { signal, realized_price }
+      // Scoring: POST { signal, realized_price }
       if (url.pathname === '/api/validate' && req.method === 'POST') {
         let raw = ''; for await (const c of req) raw += c;
         let body; try { body = JSON.parse(raw || '{}'); } catch { return json(res, 400, { error: 'invalid_json' }); }
