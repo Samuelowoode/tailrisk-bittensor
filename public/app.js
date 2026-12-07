@@ -37,7 +37,7 @@ async function saveSignal(asset, direction, confidence, source, note) {
   const sig = { asset, direction, confidence, price, source, time: new Date().toISOString(), horizon_hours: +$('horizon').value };
   log.push(sig); localStorage.setItem('tb-signals', JSON.stringify(log)); renderLog();
   $('p0').value = price; $('dir').value = direction; $('conf').value = confidence;
-  $('signalOut').innerHTML = `<p><b>Signal saved:</b> ${asset.toUpperCase()} ${direction} @ $${price} (24h ${change24h ?? '?'}%), confidence ${confidence}, source ${source}, ${sig.time}. ${note || ''} Score it in Step 3 after the horizon.</p>`;
+  $('signalOut').innerHTML = `<p><b>Signal saved:</b> ${asset.toUpperCase()} ${direction} @ $${price} (24h ${change24h != null ? Number(change24h).toFixed(2) : '?'}%), confidence ${confidence}, source ${source}, ${sig.time}. ${note || ''} Score it in Step 3 after the horizon.</p>`;
 }
 $('createBtn').onclick = async () => {
   $('signalOut').textContent = 'Saving signal…';
