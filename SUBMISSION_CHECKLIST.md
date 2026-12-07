@@ -6,8 +6,8 @@ Deadline: **Jan 12, 2027, 11:59 PM UTC+8 (16:59 WAT)** · Team 1–5, one projec
 - [ ] Project name: **TailRisk on Bittensor**
 - [ ] One-line pitch: *Decentralized trading signals you can check — pick a subnet in the Radar, make a timestamped call, CoinGecko ground truth scores it. No paid inference.*
 - [ ] GitHub repo public, README with setup + disclosure (pre-existing TailRisk base, new Bittensor work only judged; Chutes removed 5 Dec 2026, not required by the rules)
-- [ ] Live prototype URL (Render): ____________________
-- [ ] Demo video <3 min, unlisted YouTube, Samlookkrypt channel: ____________________
+- [x] Live prototype URL (Render): https://tailrisk-bittensor.onrender.com/
+- [x] Demo video <3 min, unlisted YouTube, Samlookkrypt channel: https://youtube.com/watch?v=i3EXA0RaXh4 — 2:29, title "TailRisk on Bittensor — Decentralized signals, scored against reality (Bittensor Global Hackathon)"
 - [ ] Pitch: PITCH.md pasted / deck linked
 - [ ] Testnet NetUID: N/A for Track 3 (only Track 1)
 - [ ] X handle: @Samlookkrypt
