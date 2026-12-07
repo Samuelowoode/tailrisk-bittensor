@@ -5,7 +5,7 @@ const log = JSON.parse(localStorage.getItem('tb-signals') || '[]');
 function renderLog() { $('log').innerHTML = log.map((s, i) => `<li>#${i + 1} ${s.asset} ${s.direction} @ $${s.price} conf ${s.confidence} — ${s.source || ''} · ${s.time} ${s.score != null ? `· score ${s.score}/100` : '· unscored'}</li>`).join('') || '<li>No signals yet.</li>'; }
 renderLog();
 fetch('/api/health').then(r => r.json()).then(h => { $('health').textContent = `Live: Subnet Radar metagraph.sh · CoinGecko ${h.coingeckoConfigured ? 'Pro key' : 'keyless'} · no paid inference · ${h.time}`; }).catch(() => $('health').textContent = 'Health check failed — is the server running?');
-fetch('/api/ground-truth?ids=bitcoin,solana,bittensor').then(r => r.json()).then(d => { $('groundTruth').textContent = 'Ground truth now — BTC $' + (d.bitcoin?.usd ?? '?') + ' (' + (d.bitcoin?.usd_24h_change ?? '?') + '% 24h) · SOL $' + (d.solana?.usd ?? '?') + ' · TAO $' + (d.bittensor?.usd ?? '?'); }).catch(() => {});
+fetch('/api/ground-truth?ids=bitcoin,solana,bittensor').then(r => r.json()).then(d => { $('groundTruth').textContent = 'Ground truth now — BTC $' + (d.bitcoin?.usd ?? '?') + ' (' + (d.bitcoin?.usd_24h_change != null ? Number(d.bitcoin.usd_24h_change).toFixed(2) : '?') + '% 24h) · SOL $' + (d.solana?.usd ?? '?') + ' · TAO $' + (d.bittensor?.usd ?? '?'); }).catch(() => {});
 $('loadSubnets').onclick = async () => {
   $('subnetStatus').textContent = 'Loading…';
   try {
