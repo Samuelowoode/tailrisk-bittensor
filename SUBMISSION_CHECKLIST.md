@@ -2,7 +2,8 @@
 
 Deadline: **Jan 12, 2027, 11:59 PM UTC+8 (16:59 WAT)** · Team 1–5, one project per person · Prizes in USDC within 30 days, KYC required
 
-- [ ] Track selected: **Track 3 — Build with Bittensor Subnets**
+- [x] Track selected: **Track 3 — Build with Bittensor Subnets**
+- [x] **SUBMITTED on HackQuest 2026-12-07 21:49 WAT — "Successfully Submit Project" confirmation shown**
 - [ ] Project name: **TailRisk on Bittensor**
 - [ ] One-line pitch: *Decentralized trading signals you can check — pick a subnet in the Radar, make a timestamped call, CoinGecko ground truth scores it. No paid inference.*
 - [ ] GitHub repo public, README with setup + disclosure (pre-existing TailRisk base, new Bittensor work only judged; Chutes removed 5 Dec 2026, not required by the rules)
