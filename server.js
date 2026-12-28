@@ -25,6 +25,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 const cache = new Map();
+const lastGoodPrices = new Map();
 function cacheGet(k) { const h = cache.get(k); if (!h) return null; if (Date.now() > h.expires) { cache.delete(k); return null; } return h; }
 function cacheSet(k, status, body, ct) { cache.set(k, { expires: Date.now() + (status >= 200 && status < 300 ? 60_000 : 15_000), status, body, contentType: ct }); }
 
@@ -84,7 +85,20 @@ const server = http.createServer(async (req, res) => {
       // Ground truth from CoinGecko, for scoring only
       if (url.pathname === '/api/ground-truth') {
         const ids = (url.searchParams.get('ids') || 'bitcoin,solana,bittensor').slice(0, 200);
-        const r = await upstream(`${CG_BASE}/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=usd&include_24hr_change=true`, { headers: cgHeaders() });
+        const q = `/simple/price?ids=${encodeURIComponent(ids)}&vs_currencies=usd&include_24hr_change=true`;
+        let r = await upstream(`${CG_BASE}${q}`, { headers: cgHeaders() });
+        // Analyst/Pro access can end while judging continues. If the keyed
+        // route fails, retry once on the keyless public API (cached 60s
+        // above, so judge traffic stays light), then serve the last good
+        // prices rather than an error page. Prices are never invented:
+        // the stale copy is the last real CoinGecko response, marked so.
+        if ((r.status < 200 || r.status >= 300) && CG_BASE !== 'https://api.coingecko.com/api/v3') {
+          const retry = await upstream(`https://api.coingecko.com/api/v3${q}`);
+          if (retry.status >= 200 && retry.status < 300) r = retry;
+        }
+        if (r.status >= 200 && r.status < 300) { lastGoodPrices.set(ids, r.body); return send(res, r.status, r.body, r.contentType); }
+        const stale = lastGoodPrices.get(ids);
+        if (stale) { try { const o = JSON.parse(stale); o._stale = true; return json(res, 200, o); } catch { /* fall through */ } }
         return send(res, r.status, r.body, r.contentType);
       }
       // Subnets from metagraph.sh, no key needed
